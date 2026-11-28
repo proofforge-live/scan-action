@@ -1,0 +1,42 @@
+name: 'ProofForge outside security check'
+description: 'Run a free, read-only outside security scan of a live URL you own, and fail the build on a low grade or critical findings.'
+author: 'ProofForge'
+branding:
+  icon: 'shield'
+  color: 'green'
+inputs:
+  url:
+    description: 'Public https URL of an app you own or have permission to test.'
+    required: true
+  owner-confirmed:
+    description: 'Set to "true" to confirm you own the URL or have explicit permission to test it.'
+    required: true
+  fail-on-grade:
+    description: 'Fail if the grade is this letter or worse (A, B, C, D, F). Leave empty to never fail on grade.'
+    required: false
+    default: ''
+  fail-on-critical:
+    description: 'Fail if any critical finding is reported ("true" or "false").'
+    required: false
+    default: 'true'
+outputs:
+  grade:
+    description: 'Letter grade, A to F.'
+    value: ${{ steps.scan.outputs.grade }}
+  score:
+    description: 'Numeric score.'
+    value: ${{ steps.scan.outputs.score }}
+  report-url:
+    description: 'Private report link. Treat it as a secret.'
+    value: ${{ steps.scan.outputs.report_url }}
+runs:
+  using: 'composite'
+  steps:
+    - id: scan
+      shell: bash
+      env:
+        PF_URL: ${{ inputs.url }}
+        PF_OWNER: ${{ inputs.owner-confirmed }}
+        PF_FAIL_GRADE: ${{ inputs.fail-on-grade }}
+        PF_FAIL_CRIT: ${{ inputs.fail-on-critical }}
+      run: bash "${{ github.action_path }}/scan.sh"
